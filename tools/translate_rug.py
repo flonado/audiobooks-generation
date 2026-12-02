@@ -51,12 +51,15 @@ def book_context(book: str, ru_align_path: Path | None = None) -> dict:
     за російським виданням не використовуються, а рід моделі підказують лише правила й cast у промпті).
     """
     stem = STEMS.get(book, book)
-    notes = load_notes(stem)
+    try:
+        notes = load_notes(stem)
+    except SystemExit:  # нова книга без нотаток: персонажів немає, рід модель визначає з контексту
+        notes = {"cast": {}}
     genders = g.cast_genders(notes["cast"])
     align = ru_align_path or (DATA_DIR / "gender_eval" / ALIGN[book] if book in ALIGN else None)
     ru_all = json.loads(align.read_text(encoding="utf-8")) if align and Path(align).exists() else {}
     cast = ", ".join(f"{k} ({'male' if genders[k] == 'masc' else 'female'})" for k in notes["cast"] if genders.get(k))
-    prompt = lapa.PROMPT.replace("Output only the translation.", "Output only the translation." + RUG5_RULE.format(cast=cast))
+    prompt = lapa.PROMPT.replace("Output only the translation.", "Output only the translation." + RUG5_RULE.format(cast=cast or "none listed, infer gender from the context"))
     return {"stem": stem, "notes": notes, "genders": genders, "ru_all": ru_all, "prompt": prompt,
             "glossary": lapa.load_glossary(stem + ".epub")}
 
