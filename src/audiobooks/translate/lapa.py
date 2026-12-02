@@ -9,6 +9,7 @@ data/translations/<книга>/NN_<назва>.txt (перший рядок - н
 import hashlib
 import http.client
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -138,7 +139,7 @@ class LlamaServer:
         for attempt in range(1, MAX_RESTARTS + 2):
             try:
                 return self._complete(prompt, max_tokens, temperature, extra)
-            except (ConnectionError, urllib.error.URLError, http.client.HTTPException) as e:
+            except (ConnectionError, TimeoutError, urllib.error.URLError, http.client.HTTPException) as e:  # TimeoutError: сервер завис
                 if not self.proc or attempt > MAX_RESTARTS:
                     raise
                 print(f"    llama-server впав ({type(e).__name__}); перезапуск {attempt}/{MAX_RESTARTS}...", flush=True)
@@ -155,7 +156,7 @@ class LlamaServer:
             **(extra or {}),
         }).encode("utf-8")
         req = urllib.request.Request(f"{self.url}/v1/chat/completions", body, {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=3600) as r:
+        with urllib.request.urlopen(req, timeout=float(os.environ.get("LAPA_TIMEOUT", 3600))) as r:
             choice = json.load(r)["choices"][0]
         self.truncated = choice.get("finish_reason") == "length"
         return choice["message"]["content"].strip()

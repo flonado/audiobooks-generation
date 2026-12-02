@@ -52,3 +52,18 @@ audiobook m4b configs\audiobook.yaml                          # assemble the .m4
 `<book>` is a file from `books/`, a path, or the name of a folder under `data/translations/` (in which case the translation is used).
 
 Set `GEMINI_API_KEY` in the environment before using the `gemini` command.
+
+## Automated translation (Colab) and review dataset
+
+- `colab/translate_monogatari.ipynb`: translation with Lapa on a Colab GPU (llama.cpp built with CUDA). Runs `tools/colab_translate.py`: per-group cache,
+  retries after crashes, automatic `llama-server` restart, a defect check of every chapter (`tools/check_translation.py`: empty/untranslated paragraphs,
+  foreign scripts, loops, omissions by length, quotes, known Lapa errors from `configs/known_errors.yaml`, lost glossary names), automatic re-translation of
+  flagged paragraphs and a per-chapter report (`REPORT.md`, `_reports/`, `_review/`). The check finds defects, not language quality: style and accuracy still need
+  a human read.
+- `colab/repo_demo.ipynb`: short demo of the repository (StyleTTS2 voices, Higgs voice cloning, `.m4b`).
+- `tools/build_review_dataset.py` builds `data/datasets/monogatari_v2_review/`: for every paragraph of volume 2 the English source, the raw Lapa output, the
+  output after the programmatic gender fixes and the reviewed text, plus all word-level edits with categories. See the README inside that folder (the dataset
+  contains copyrighted book text, so `data/` stays out of git).
+- `tools/classify_edits.py` + `tools/build_error_classes_doc.py`: split every correction in the review dataset into 14 error classes (`ERROR_CLASSES.md` in the dataset folder).
+- `prompts/translation_review_prompt.md`, `prompts/HOW_TO_USE.md`, `tools/llm_review_pack.py`, `tools/score_review.py`: ready-made chunks and a prompt for asking an LLM
+  (Gemini, ChatGPT, Claude…) to find errors by class, and a scorer that compares its answers with the corrections in the dataset.

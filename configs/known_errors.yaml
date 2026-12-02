@@ -1,0 +1,55 @@
+# Відомі помилки Lapa, знайдені під час огляду другого тому «Моногатарі» (див. data/datasets/monogatari_v2_review).
+# tools/check_translation.py позначає збіги; запис з auto: true ще й виправляє механічно (replace: регулярний вираз підстановки).
+# Список навмисно короткий: лише те, що повторювалося багато разів і де виправлення однозначне.
+# pattern: регулярний вираз (Python, без урахування регістру, якщо ignorecase: true)
+# severity: error = абзац точно треба виправити або перекласти заново; warn = лише показати в звіті
+
+- pattern: 'Ukrainian translation\s*:?'
+  replace: ''
+  auto: true
+  severity: error
+  note: модель дописала службовий підпис
+
+- pattern: 'Арар\s+аґі|Арар\s*ґі|Арарґі'
+  replace: 'Арараґі'
+  auto: true
+  severity: error
+  note: зіпсований запис імені
+
+- pattern: 'Хачікіджі'
+  replace: 'Хачікуджі'
+  auto: true
+  severity: error
+  note: зіпсований запис імені
+
+- pattern: 'Канбару'
+  replace: 'Камбару'
+  auto: true
+  severity: error
+  note: зіпсований запис імені
+
+- pattern: 'Вальхалл|Вальгалл'
+  replace: 'Валгалл'
+  auto: true
+  severity: warn
+  note: «Дует Валгалли» (глосарій)
+
+- pattern: 'Лап(а|и|і|у|ою|о)\s+Мавп(и|і|у|ою)'
+  severity: warn
+  note: у перекладі «Мавпяча лапа» (прикметник + іменник), а не «Лапа Мавпи»
+
+- pattern: 'Дощовик|Raincoat'
+  severity: warn
+  note: Raincoat у перекладі «Плащ» (не «Дощовик»); «Дощовий Диявол» це окремий термін
+
+- pattern: '\bМі(с|ссі)\b|\bМістер|\bМистер'
+  severity: warn
+  note: звертання «панна» / «пан»
+
+- pattern: '\b(Ошіно|Меме)\s+(–|─|—)?\s*сан\b'
+  severity: warn
+  note: звертання «пан Ошіно», а не транслітерація суфікса
+
+- pattern: '[Нн]а\s+[Рр]осійськ\w+\s+мов'
+  severity: warn
+  note: схоже, модель підхопила російську підказку (у промпт вона не потрапляє)

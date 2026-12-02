@@ -44,10 +44,85 @@ NAMES = {"Araragi": "masc", "Oshino": "masc", "Hanekawa": "femn", "Senjogahara":
 RUG5_RULE = _load("gender_exp2").RUG4_RULE
 
 
+def book_context(book: str, ru_align_path: Path | None = None) -> dict:
+    """Усе, що не залежить від розділу: нотатки, глосарій, рід персонажів, промпт, російське вирівнювання (необов'язкове).
+
+    book: "1" | "2" або повна назва книги без розширення (тоді вирівнювання береться з ru_align_path; без нього мітки роду
+    за російським виданням не використовуються, а рід моделі підказують лише правила й cast у промпті).
+    """
+    stem = STEMS.get(book, book)
+    notes = load_notes(stem)
+    genders = g.cast_genders(notes["cast"])
+    align = ru_align_path or (DATA_DIR / "gender_eval" / ALIGN[book] if book in ALIGN else None)
+    ru_all = json.loads(align.read_text(encoding="utf-8")) if align and Path(align).exists() else {}
+    cast = ", ".join(f"{k} ({'male' if genders[k] == 'masc' else 'female'})" for k in notes["cast"] if genders.get(k))
+    prompt = lapa.PROMPT.replace("Output only the translation.", "Output only the translation." + RUG5_RULE.format(cast=cast))
+    return {"stem": stem, "notes": notes, "genders": genders, "ru_all": ru_all, "prompt": prompt,
+            "glossary": lapa.load_glossary(stem + ".epub")}
+
+
+def prepare_chapter(ctx: dict, n: int) -> dict:
+    """Абзаци оригіналу, мітки роду мовців і тег кожного абзацу для розділу n."""
+    title, text = load_book(ctx["stem"] + ".epub")[n - 1]
+    en = [l for l in text.splitlines() if l.strip()]
+    ru = ctx["ru_all"].get(str(n))
+    labels = {}
+    if ru:
+        labels = confident(label_turns(en, ru, NAMES))  # лише переконливі мітки: хибні гірші за відсутні
+    else:
+        print(f"  Увага: немає російського вирівнювання для розділу {n}; мітки роду не використовуються.")
+    word = {"masc": "male", "femn": "female"}
+    tags = [f"[speaker: {word[labels[i]['speaker']]}; listener: {word[labels[i]['addressee']]}]" if i in labels else ""
+            for i in range(len(en))]
+    return {"n": n, "title": title, "en": en, "labels": labels, "tags": tags}
+
+
+def translate_prepared(server, ctx: dict, prep: dict, variant: str = "rug5") -> list[str]:
+    """Сирий переклад Lapa (мітки з тексту прибрано); кеш по групах абзаців лежить у data/cache/gender_exp/<variant>."""
+    uk, _ = gx.translate_window(server, variant, prep["en"], prep["tags"], ctx["glossary"], ctx["prompt"], (), ())
+    return uk
+
+
+def postprocess(prep: dict, uk: list[str]) -> tuple[list[str], list[str]]:
+    """Програмна перевірка: імена, лапки, рід за мітками. Повертає (абзаци, журнал змін)."""
+    final, log = [], []
+    for i, t in enumerate(uk):
+        t = normalize(t)
+        l = prep["labels"].get(i, {})
+        t, changes = fix_paragraph(t, l.get("speaker"), l.get("addressee"), i in prep["labels"])
+        log += [f"[{i}] {old} → {new} ({who})" for old, new, who in changes]
+        final.append(t)
+    return final, log
+
+
+def server_from_env() -> lapa.LlamaServer:
+    import os
+    return lapa.LlamaServer(ctx=int(os.environ.get("LAPA_CTX", 6144)), gpu_layers=int(os.environ.get("LAPA_GPU_LAYERS", 24)))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     book, n = sys.argv[1], int(sys.argv[2])
     variant = sys.argv[3] if len(sys.argv) > 3 else "rug5"
+    if variant != "rug5":  # старіші експериментальні варіанти (rug2, rug3, …): лишилися як були
+        return main_legacy(book, n, variant)
+    ctx = book_context(book)
+    prep = prepare_chapter(ctx, n)
+    with server_from_env() as server:
+        uk = translate_prepared(server, ctx, prep, variant)
+    final, log = postprocess(prep, uk)
+    out = OUTPUT_DIR / "gender_exp"
+    stem_out = f"v{book}_ch{n:02d}_{variant}"
+    nl = chr(10)
+    (out / f"{stem_out}_raw.txt").write_text(nl.join(uk) + nl, encoding="utf-8")
+    (out / f"{stem_out}.txt").write_text(nl.join(final) + nl, encoding="utf-8")
+    (out / f"{stem_out}_changes.txt").write_text(nl.join(log) + nl, encoding="utf-8")
+    review = [f"[{i}] {prep['tags'][i] or '(без позначки)'}{nl}EN: {prep['en'][i]}{nl}UK: {final[i]}{nl}" for i in range(len(prep["en"]))]
+    (out / f"{stem_out}_review.txt").write_text(nl.join(review), encoding="utf-8")
+    print(f"готово: {len(final)} абзаців, програмна перевірка змінила {len(log)} слів")
+
+
+def main_legacy(book, n, variant):
     stem = STEMS[book]
     en = [l for l in load_book(stem + ".epub")[n - 1][1].splitlines() if l.strip()]
     ru = json.loads((DATA_DIR / "gender_eval" / ALIGN[book]).read_text(encoding="utf-8"))[str(n)]
