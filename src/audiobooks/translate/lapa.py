@@ -58,6 +58,19 @@ def find_llama_server() -> Path:
     )
 
 
+def server_command(model: Path, ctx: int, gpu_layers: int) -> list[str]:
+    """llama-server if it is installed; otherwise the Python server from the llama-cpp-python package (Colab: prebuilt CUDA wheel)."""
+    try:
+        exe = find_llama_server()
+    except SystemExit:
+        import importlib.util
+        if importlib.util.find_spec("llama_cpp") is None:
+            raise
+        return [sys.executable, "-m", "llama_cpp.server", "--model", str(model), "--host", HOST, "--port", str(PORT),
+                "--n_ctx", str(ctx), "--n_gpu_layers", str(gpu_layers)]
+    return [str(exe), "-m", str(model), "--host", HOST, "--port", str(PORT), "-c", str(ctx), "-ngl", str(gpu_layers)]
+
+
 def load_glossary(book_name: str) -> dict[str, str]:
     """Optional configs/glossary/<book stem>.yaml: {English term: Ukrainian rendering}."""
     path = CONFIGS_DIR / "glossary" / f"{Path(book_name).stem}.yaml"
@@ -90,11 +103,18 @@ class LlamaServer:
         self.truncated = False  # last completion hit max_tokens (usually a repetition loop)
 
     def _alive(self) -> bool:
-        try:
-            with urllib.request.urlopen(f"{self.url}/health", timeout=2) as r:
-                return r.status == 200
-        except (urllib.error.URLError, OSError):
-            return False
+        # llama-server has /health (503 while the model loads); the Python server (llama_cpp.server) has no /health,
+        # it answers /v1/models, and it starts listening only after the model is loaded.
+        for path in ("/health", "/v1/models"):
+            try:
+                with urllib.request.urlopen(f"{self.url}{path}", timeout=2) as r:
+                    return r.status == 200
+            except urllib.error.HTTPError as e:
+                if e.code != 404:
+                    return False
+            except (urllib.error.URLError, OSError):
+                return False
+        return False
 
     def __enter__(self):
         if self._alive():
@@ -107,10 +127,9 @@ class LlamaServer:
         model = LAPA_DIR / MODEL_FILE
         if not model.exists():
             raise SystemExit(f"Немає моделі {model}. Завантажте: {MODEL_URL}")
-        exe = find_llama_server()
-        cmd = [str(exe), "-m", str(model), "--host", HOST, "--port", str(PORT),
-               "-c", str(self.ctx), "-ngl", str(self.gpu_layers)]
-        print(f"Запускаю {exe.name} (модель {model.name}), лог: {SERVER_LOG}...")
+        cmd = server_command(model, self.ctx, self.gpu_layers)
+        print(f"Запускаю {Path(cmd[0]).name if 'llama_cpp.server' not in cmd else 'llama_cpp.server (Python)'} "
+              f"(модель {model.name}), лог: {SERVER_LOG}...")
         SERVER_LOG.parent.mkdir(parents=True, exist_ok=True)
         with open(SERVER_LOG, "ab") as log:
             self.proc = subprocess.Popen(cmd, stdout=log, stderr=log)

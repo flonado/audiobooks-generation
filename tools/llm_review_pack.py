@@ -111,6 +111,8 @@ def main():
     uk_path = Path(args.uk) if args.uk else ROOT / "data" / "output" / "gender_exp" / f"v{args.book}_ch{n:02d}_rug5.txt"
     uk = [l for l in uk_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     en = prep["en"]
+    if len(uk) == len(en) + 1:  # файл з виходу colab_translate.py: перший рядок це заголовок розділу
+        uk = uk[1:]
     if len(uk) != len(en):
         raise SystemExit(f"Абзаців в оригіналі {len(en)}, у перекладі {len(uk)}: потрібне 1:1 вирівнювання.")
     ru = ctx["ru_all"].get(str(n)) if args.ru else None

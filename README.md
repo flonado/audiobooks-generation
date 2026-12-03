@@ -67,3 +67,5 @@ Set `GEMINI_API_KEY` in the environment before using the `gemini` command.
 - `tools/classify_edits.py` + `tools/build_error_classes_doc.py`: split every correction in the review dataset into 14 error classes (`ERROR_CLASSES.md` in the dataset folder).
 - `prompts/translation_review_prompt.md`, `prompts/HOW_TO_USE.md`, `tools/llm_review_pack.py`, `tools/score_review.py`: ready-made chunks and a prompt for asking an LLM
   (Gemini, ChatGPT, Claude…) to find errors by class, and a scorer that compares its answers with the corrections in the dataset.
+- `tools/apply_llm_review.py`: розбір відповіді LLM (перевірка цитат, аркуш для огляду) і застосування прийнятих виправлень до розділу; повний процес у `prompts/PIPELINE.md`.
+- `tools/review.py` (+ `configs/review.yaml`): огляд розділу однією командою (import архіву з колаба, pack, prepare, apply, check, finish, status); процес у `prompts/PIPELINE.md`.
