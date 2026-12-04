@@ -93,15 +93,16 @@ def cmd_import(args):
     chapters, configs = [], []
     with zipfile.ZipFile(archive) as z:
         for name in z.namelist():
-            parts = name.split("/")
-            if parts[0] == "_configs" and len(parts) == 3 and name.endswith(".yaml"):
-                target = ROOT / "configs" / parts[1] / parts[2]
+            parts = name.split("/")  # архів може лежати у вкладеній теці: беремо хвіст шляху
+            if "_configs" in parts and name.endswith(".yaml") and len(parts) - parts.index("_configs") == 3:
+                kind, fname = parts[-2], parts[-1]
+                target = ROOT / "configs" / kind / fname
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(z.read(name))
                 configs.append(str(target.relative_to(ROOT)))
-            elif len(parts) == 1 and name.endswith(".txt") and name[:2].isdigit():
-                (p.raw_dir / name).write_bytes(z.read(name))
-                chapters.append(name)
+            elif "_configs" not in parts and name.endswith(".txt") and parts[-1][:2].isdigit():
+                (p.raw_dir / parts[-1]).write_bytes(z.read(name))
+                chapters.append(parts[-1])
     print(f"Розділів: {len(chapters)} → {p.raw_dir}")
     for c in sorted(chapters):
         print("  " + c)

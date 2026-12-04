@@ -1,0 +1,45 @@
+output: data/audiobooks/Vohon_i_kryha(1-20).m4b
+title: Вогонь і крига
+author: Ерін Гантер
+bitrate: 64k
+chapters:
+- file: data/output/vohon\01_Пролог_styletts2_Марічка_Штирбулова.wav
+  title: Пролог
+- file: data/output/vohon\02_Розділ_1_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 1
+- file: data/output/vohon\03_Розділ_2_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 2
+- file: data/output/vohon\04_Розділ_3_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 3
+- file: data/output/vohon\05_Розділ_4_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 4
+- file: data/output/vohon\06_Розділ_5_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 5
+- file: data/output/vohon\07_Розділ_6_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 6
+- file: data/output/vohon\08_Розділ_7_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 7
+- file: data/output/vohon\09_Розділ_8_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 8
+- file: data/output/vohon\10_Розділ_9_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 9
+- file: data/output/vohon\11_Розділ_10_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 10
+- file: data/output/vohon\12_Розділ_11_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 11
+- file: data/output/vohon\13_Розділ_12_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 12
+- file: data/output/vohon\14_Розділ_13_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 13
+- file: data/output/vohon\15_Розділ_14_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 14
+- file: data/output/vohon\16_Розділ_15_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 15
+- file: data/output/vohon\17_Розділ_1б_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 16
+- file: data/output/vohon\18_Розділ_17_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 17
+- file: data/output/vohon\19_Розділ_18_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 18
+- file: data/output/vohon\20_Розділ_19_styletts2_Марічка_Штирбулова.wav
+  title: Розділ 19
