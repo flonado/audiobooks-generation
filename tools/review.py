@@ -1,7 +1,8 @@
 r"""
 Огляд розділу перекладу одним інструментом. Назва книги береться з configs/review.yaml (ключ book), усі шляхи виводяться самі; номер розділу це аргумент.
 
-  python tools\review.py import "C:\Users\...\translation_chapters.zip"   # розпакувати архів з колаба (розділи в raw, _configs у configs)
+  python tools\review.py import                                            # розпакувати найновіший архів з data\work\<книга>\colab\ (розділи в raw, _configs у configs)
+  python tools\review.py import "C:\шлях\до\архіву.zip"                    # або вказаний архів
   python tools\review.py status                                            # що зроблено по кожному розділу
   python tools\review.py pack 5 [--chunk 300]                              # запит для моделі: data\work\<книга>\review\ch5\part01.txt
   python tools\review.py prepare 5                                         # розбір відповіді моделі (part*.json) → worksheet.md
@@ -13,6 +14,7 @@ r"""
 
 Структура (під кореневою папкою проєкту):
   books\<книга>.epub
+  data\work\<книга>\colab\*.zip               сюди зберігати translation_chapters.zip з колаба (одна тека на книгу)
   data\work\<книга>\raw\NN_назва.txt          розділи з колаба (не змінюються)
   data\work\<книга>\review\chN\               part01.txt (запит), part01.json (відповідь), issues.json, worksheet.md, decisions.json
   data\work\<книга>\fixed\NN_назва.txt        після огляду
@@ -50,6 +52,7 @@ class Paths:
     def __init__(self, book: str, n: int | None = None):
         self.book = book
         self.work = ROOT / "data" / "work" / book
+        self.colab_dir = self.work / "colab"
         self.raw_dir = self.work / "raw"
         self.fixed_dir = self.work / "fixed"
         self.final_dir = ROOT / "data" / "translations" / book
@@ -77,9 +80,18 @@ def run(cmd: list[str]) -> int:
 
 def cmd_import(args):
     p = Paths(book_name(args.book))
+    p.colab_dir.mkdir(parents=True, exist_ok=True)
     p.raw_dir.mkdir(parents=True, exist_ok=True)
+    if args.archive:
+        archive = Path(args.archive)
+    else:
+        zips = sorted(p.colab_dir.glob("*.zip"), key=lambda f: f.stat().st_mtime)
+        if not zips:
+            raise SystemExit(f"У {p.colab_dir} немає .zip. Збережіть туди translation_chapters.zip з колаба.")
+        archive = zips[-1]
+    print(f"Архів: {archive}")
     chapters, configs = [], []
-    with zipfile.ZipFile(args.archive) as z:
+    with zipfile.ZipFile(archive) as z:
         for name in z.namelist():
             parts = name.split("/")
             if parts[0] == "_configs" and len(parts) == 3 and name.endswith(".yaml"):
@@ -125,7 +137,15 @@ def merged_response(p: Paths) -> Path:
 
 def cmd_prepare(args):
     p = Paths(book_name(args.book), args.chapter)
-    return run(["tools/apply_llm_review.py", "prepare", "--uk", str(p.raw()), "--response", str(merged_response(p)), "--out", str(p.review)])
+    resp = merged_response(p)
+    cmd = ["tools/apply_llm_review.py", "prepare", "--uk", str(p.raw()), "--response", str(resp), "--out", str(p.review)]
+    if p.epub.exists():  # англійський оригінал в аркуш, щоб огляд ішов проти нього
+        from audiobooks.books import load_book
+        en = [l for l in load_book(p.book + ".epub")[p.n - 1][1].splitlines() if l.strip()]
+        en_file = p.review / "_en.txt"
+        en_file.write_text("\n".join(en) + "\n", encoding="utf-8")
+        cmd += ["--en", str(en_file)]
+    return run(cmd)
 
 
 def cmd_apply(args):
@@ -193,7 +213,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--book", help="назва EPUB без .epub (за замовчуванням з configs/review.yaml)")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("import"); s.add_argument("archive"); s.set_defaults(fn=cmd_import)
+    s = sub.add_parser("import"); s.add_argument("archive", nargs="?"); s.set_defaults(fn=cmd_import)
     s = sub.add_parser("status"); s.set_defaults(fn=cmd_status)
     s = sub.add_parser("pack"); s.add_argument("chapter", type=int); s.add_argument("--chunk", type=int, default=300); s.set_defaults(fn=cmd_pack)
     for name, fn in (("prepare", cmd_prepare), ("apply", cmd_apply), ("check", cmd_check)):

@@ -38,7 +38,8 @@ def _load(name):
 gx = _load("gender_experiment")
 STEMS = {"1": "Monogatari Series v01 - BAKEMONOGATARI Part 1 [Vertical] [LuCaZ]",
          "2": "Monogatari Series v02 - BAKEMONOGATARI Part 2 [Vertical] [LuCaZ]"}
-ALIGN = {"1": "ru_align.json", "2": "ru_align_v2.json"}
+ALIGN = {"1": "ru_align.json", "2": "ru_align_v2.json",
+         "Monogatari Series v03 - BAKEMONOGATARI Part 3 [Vertical] [LuCaZ]": "ru_align_v3.json"}  # ключ: номер книги або повна назва
 NAMES = {"Araragi": "masc", "Oshino": "masc", "Hanekawa": "femn", "Senjogahara": "femn", "Hachikuji": "femn", "Kanbaru": "femn",
          "Sengoku": "femn", "Karen": "femn", "Tsukihi": "femn", "Shinobu": "femn"}
 RUG5_RULE = _load("gender_exp2").RUG4_RULE
@@ -56,7 +57,8 @@ def book_context(book: str, ru_align_path: Path | None = None) -> dict:
     except SystemExit:  # нова книга без нотаток: персонажів немає, рід модель визначає з контексту
         notes = {"cast": {}}
     genders = g.cast_genders(notes["cast"])
-    align = ru_align_path or (DATA_DIR / "gender_eval" / ALIGN[book] if book in ALIGN else None)
+    name = ALIGN.get(book) or ALIGN.get(stem)
+    align = ru_align_path or (DATA_DIR / "gender_eval" / name if name else None)
     ru_all = json.loads(align.read_text(encoding="utf-8")) if align and Path(align).exists() else {}
     cast = ", ".join(f"{k} ({'male' if genders[k] == 'masc' else 'female'})" for k in notes["cast"] if genders.get(k))
     prompt = lapa.PROMPT.replace("Output only the translation.", "Output only the translation." + RUG5_RULE.format(cast=cast or "none listed, infer gender from the context"))

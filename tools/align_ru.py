@@ -21,6 +21,8 @@ BOOKS = {
           {0: range(1, 9), 1: range(9, 18)}, "ru_align.json"),
     "2": ("Monogatari Series v02 - BAKEMONOGATARI Part 2 [Vertical] [LuCaZ]", "2.Bakemonogatari_Chuukan_nopic.epub",
           {0: range(1, 10), 1: range(10, 17)}, "ru_align_v2.json"),
+    "3": ("Monogatari Series v03 - BAKEMONOGATARI Part 3 [Vertical] [LuCaZ]", "3.Bakemonogatari_Gekan_nopic.epub",
+          {0: range(1, 9)}, "ru_align_v3.json"),  # англ. розділи 1-8 (без Afterword) ↔ уся російська арка «Кошка Цубаса»
 }
 RATIO = 0.8        # середнє відношення довжин рос/англ
 SKIP = 2.6         # ціна пропуску абзацу в одній з мов
